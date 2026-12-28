@@ -11,7 +11,10 @@ class TerrabotAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() { instance = this }
 
+    private var overlay: OverlayController? = null
+
     override fun onDestroy() {
+        overlay?.hide(); overlay = null
         if (instance === this) instance = null
         super.onDestroy()
     }
@@ -20,6 +23,13 @@ class TerrabotAccessibilityService : AccessibilityService() {
         @Volatile private var instance: TerrabotAccessibilityService? = null
 
         fun isRunning(): Boolean = instance != null
+
+        fun showOverlay(): Boolean {
+            val s = instance ?: return false
+            val o = s.overlay ?: OverlayController(s).also { s.overlay = it }
+            o.show()
+            return true
+        }
 
         fun tapAt(x: Float, y: Float): Boolean {
             val service = instance ?: return false

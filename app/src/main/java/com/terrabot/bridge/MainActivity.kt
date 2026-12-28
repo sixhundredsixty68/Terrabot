@@ -93,10 +93,22 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        val builder = Button(this).apply {
+            text = "۴) 🏠 پنل ساخت خانه روی بازی"
+            setOnClickListener {
+                if (!TerrabotAccessibilityService.showOverlay()) {
+                    Toast.makeText(this@MainActivity, "اول دسترسی لمس (دکمهٔ ۲) را روشن کن.", Toast.LENGTH_LONG).show()
+                } else {
+                    Toast.makeText(this@MainActivity, "پنل باز شد. حالا برو تو تراریا.", Toast.LENGTH_LONG).show()
+                    moveTaskToBack(true)
+                }
+            }
+        }
+
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(28), dp(20), dp(8))
-            addView(title); addView(status); addView(capture); addView(accessibility); addView(unlock); addView(testTap)
+            addView(title); addView(status); addView(capture); addView(accessibility); addView(unlock); addView(testTap); addView(builder)
         }
 
         target = TextView(this).apply {
