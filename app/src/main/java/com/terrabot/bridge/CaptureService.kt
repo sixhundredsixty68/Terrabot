@@ -35,7 +35,12 @@ class CaptureService : Service() {
         if (data == null) { stopSelf(); return START_NOT_STICKY }
 
         val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        projection = manager.getMediaProjection(resultCode, data)
+        projection = try { manager.getMediaProjection(resultCode, data) } catch (e: Exception) {
+            onError?.invoke(e.message ?: e.toString()); stopSelf(); return START_NOT_STICKY
+        }
+        projection?.registerCallback(object : MediaProjection.Callback() {
+            override fun onStop() { stopSelf() }
+        }, Handler(mainLooper))
         val metrics = resources.displayMetrics
         thread = HandlerThread("TerrabotCapture").also { it.start() }
         val handler = Handler(thread!!.looper)
@@ -54,9 +59,14 @@ class CaptureService : Service() {
                 )
                 padded.copyPixelsFromBuffer(buffer)
                 val cropped = Bitmap.createBitmap(padded, 0, 0, metrics.widthPixels, metrics.heightPixels)
-                val output = File(getExternalFilesDir(null), "terrabot-screen.png")
+                val output = File(getExternalFilesDir(null), FILE_NAME)
                 FileOutputStream(output).use { cropped.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 padded.recycle(); cropped.recycle()
+                onSaved?.invoke()
+                source.setOnImageAvailableListener(null, null)
+                stopSelf()
+            } catch (e: Exception) {
+                onError?.invoke(e.message ?: e.toString())
                 stopSelf()
             } finally {
                 image.close()
@@ -98,5 +108,8 @@ class CaptureService : Service() {
     companion object {
         const val EXTRA_RESULT_CODE = "result_code"
         const val EXTRA_RESULT_DATA = "result_data"
+        const val FILE_NAME = "terrabot-screen.png"
+        @Volatile var onSaved: (() -> Unit)? = null
+        @Volatile var onError: ((String) -> Unit)? = null
     }
 }

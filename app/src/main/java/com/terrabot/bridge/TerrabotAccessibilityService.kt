@@ -9,9 +9,7 @@ class TerrabotAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
     override fun onInterrupt() = Unit
 
-    override fun onServiceConnected() {
-        instance = this
-    }
+    override fun onServiceConnected() { instance = this }
 
     override fun onDestroy() {
         if (instance === this) instance = null
@@ -21,16 +19,21 @@ class TerrabotAccessibilityService : AccessibilityService() {
     companion object {
         @Volatile private var instance: TerrabotAccessibilityService? = null
 
-        fun tapCenter(): Boolean {
+        fun isRunning(): Boolean = instance != null
+
+        fun tapAt(x: Float, y: Float): Boolean {
             val service = instance ?: return false
-            val metrics = service.resources.displayMetrics
-            val path = Path().apply {
-                moveTo(metrics.widthPixels / 2f, metrics.heightPixels / 2f)
-            }
+            val path = Path().apply { moveTo(x, y) }
             val gesture = GestureDescription.Builder()
-                .addStroke(GestureDescription.StrokeDescription(path, 80, 60))
+                .addStroke(GestureDescription.StrokeDescription(path, 0, 80))
                 .build()
             return service.dispatchGesture(gesture, null, null)
+        }
+
+        fun tapCenter(): Boolean {
+            val service = instance ?: return false
+            val m = service.resources.displayMetrics
+            return tapAt(m.widthPixels / 2f, m.heightPixels / 2f)
         }
     }
 }
