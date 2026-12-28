@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,7 +19,16 @@ jobs:
           gradle-version: '8.7'
       - name: Build debug APK
         run: gradle assembleDebug
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk TerrabotBridge.apk
       - uses: actions/upload-artifact@v4
         with:
           name: TerrabotBridge-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: TerrabotBridge.apk
+      - name: Publish latest release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Terrabot Bridge (latest build)
+          prerelease: true
+          files: TerrabotBridge.apk
