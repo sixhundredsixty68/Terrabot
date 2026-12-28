@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Terrabot Bridge</string>
+    <string name="accessibility_description">Allows Terrabot to perform a user-approved test tap in the game.</string>
+</resources>
