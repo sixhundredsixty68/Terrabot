@@ -54,6 +54,18 @@ Every push to `main` builds a fresh APK:
 
 The whole house has to be within your character's reach, which is why the blueprints are at most 12 tiles wide and 8 tall.
 
+## House Planner Core (v0.4.0, in progress)
+
+`HousePlanner.kt` is a deterministic planning engine for a future autonomous builder. Given a `WorldSnapshot` (tiles marked EMPTY / SOLID / WALL / LIQUID / UNKNOWN, plus the hotbar), it:
+
+- searches the scan for a clear, fully known, ground-supported site
+- refuses to touch existing blocks or background walls, and never treats UNKNOWN as empty
+- checks the hotbar has every material (using whichever slot actually holds it)
+- picks a blueprint from `Blueprints.kt` and outputs ordered `SelectSlot` / `Place` operations in the same layer order as the overlay builder
+- refuses with reasons when the snapshot is partial, malformed, or anything is uncertain
+
+**Not yet implemented:** the app cannot read the Terraria world yet, so nothing feeds the planner in the app. World scanning, character movement and autonomous building are later milestones. The overlay builder works exactly as before.
+
 ## Project
 
 - `app/src/main/java/com/terrabot/bridge/`
@@ -61,6 +73,7 @@ The whole house has to be within your character's reach, which is why the bluepr
   - `TerrabotAccessibilityService.kt`: taps and the overlay host
   - `OverlayController.kt`: floating panel, ghost grid, calibration, builder
   - `Blueprints.kt`: house designs and build order
+  - `HousePlanner.kt`: deterministic planning core (not wired to the UI yet)
   - `CaptureService.kt`: screenshot test
 - `.github/workflows/build-apk.yml`: builds the APK and publishes the `latest` release
 
