@@ -101,7 +101,7 @@ class CaptureService : Service() {
     private fun notification(): Notification =
         NotificationCompat.Builder(this, "terrabot_capture")
             .setContentTitle("Terrabot")
-            .setContentText("گرفتن یک تصویر از صفحه با اجازهٔ تو")
+            .setContentText("Taking one screenshot with your permission")
             .setSmallIcon(android.R.drawable.ic_menu_camera)
             .build()
 

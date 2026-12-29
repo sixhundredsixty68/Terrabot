@@ -23,7 +23,7 @@ data class Layer(val name: String, val slot: Int, val color: Int, val cells: Lis
 
 object Blueprints {
     val all = listOf(
-        Blueprint("کلبهٔ شیروانی", listOf(
+        Blueprint("Gabled Cabin", listOf(
             "..RRRRRRRR..",
             ".RRRRRRRRRR.",
             "############",
@@ -33,7 +33,7 @@ object Blueprints {
             ".WWcWtWWWWW.",
             "############"
         )),
-        Blueprint("ویلای شیشه‌ای", listOf(
+        Blueprint("Glass Villa", listOf(
             "RRRRRRRRRRRR",
             "#WWWWWWWWWW#",
             "#GGGWWWWGGG#",
@@ -43,7 +43,7 @@ object Blueprints {
             ".WWWWcWtWWW.",
             "RRRRRRRRRRRR"
         )),
-        Blueprint("برج قلعه", listOf(
+        Blueprint("Castle Tower", listOf(
             "R.R.R.R.R",
             "RRRRRRRRR",
             "#WWWWWWW#",
@@ -66,15 +66,15 @@ object Blueprints {
         }
         val wallLike = setOf('W', 'T', 'c', 't')
         return listOf(
-            Layer("کف", 1, Color.parseColor("#C08040"), collect { r, _, ch -> ch == '#' && r == h - 1 }),
-            Layer("دیوار پشتی", 3, Color.parseColor("#7A5230"), collect { _, _, ch -> ch in wallLike }),
-            Layer("پنجره", 4, Color.parseColor("#7FD3F0"), collect { _, _, ch -> ch == 'G' }),
-            Layer("قاب", 1, Color.parseColor("#C08040"), collect { r, _, ch -> ch == '#' && r != h - 1 }),
-            Layer("سقف", 2, Color.parseColor("#B03A2E"), collect { _, _, ch -> ch == 'R' }),
-            Layer("در", 5, Color.parseColor("#E0B060"), collect { _, _, ch -> ch == 'D' }),
-            Layer("مشعل", 6, Color.parseColor("#FFD54F"), collect { _, _, ch -> ch == 'T' }),
-            Layer("صندلی", 7, Color.parseColor("#A1887F"), collect { _, _, ch -> ch == 'c' }),
-            Layer("میز", 8, Color.parseColor("#8D6E63"), collect { _, _, ch -> ch == 't' })
+            Layer("Floor", 1, Color.parseColor("#C08040"), collect { r, _, ch -> ch == '#' && r == h - 1 }),
+            Layer("Back wall", 3, Color.parseColor("#7A5230"), collect { _, _, ch -> ch in wallLike }),
+            Layer("Windows", 4, Color.parseColor("#7FD3F0"), collect { _, _, ch -> ch == 'G' }),
+            Layer("Frame", 1, Color.parseColor("#C08040"), collect { r, _, ch -> ch == '#' && r != h - 1 }),
+            Layer("Roof", 2, Color.parseColor("#B03A2E"), collect { _, _, ch -> ch == 'R' }),
+            Layer("Door", 5, Color.parseColor("#E0B060"), collect { _, _, ch -> ch == 'D' }),
+            Layer("Torch", 6, Color.parseColor("#FFD54F"), collect { _, _, ch -> ch == 'T' }),
+            Layer("Chair", 7, Color.parseColor("#A1887F"), collect { _, _, ch -> ch == 'c' }),
+            Layer("Table", 8, Color.parseColor("#8D6E63"), collect { _, _, ch -> ch == 't' })
         ).filter { it.cells.isNotEmpty() }
     }
 }

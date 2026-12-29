@@ -50,56 +50,56 @@ class MainActivity : AppCompatActivity() {
         status = TextView(this).apply { textSize = 14f; setPadding(0, dp(6), 0, dp(8)) }
 
         val capture = Button(this).apply {
-            text = "۱) گرفتن عکس از صفحه"
+            text = "1) Take a screenshot"
             setOnClickListener {
                 val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
                 startActivityForResult(manager.createScreenCaptureIntent(), captureRequest)
             }
         }
         val accessibility = Button(this).apply {
-            text = "۲) روشن کردن دسترسی لمس"
+            text = "2) Turn on touch access"
             setOnClickListener {
                 Toast.makeText(this@MainActivity,
-                    "در لیست، «Terrabot touch helper» را پیدا کن و روشنش کن. اگر خاکستری بود، دکمهٔ «باز کردن قفل» را بزن.",
+                    "Find \"Terrabot touch helper\" (under Installed services) and turn it on. If it is greyed out, use the Unlock button.",
                     Toast.LENGTH_LONG).show()
                 startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             }
         }
         val unlock = Button(this).apply {
-            text = "باز کردن قفل (اگر دسترسی خاکستری بود)"
+            text = "Unlock (if touch access is greyed out)"
             setOnClickListener {
                 Toast.makeText(this@MainActivity,
-                    "بالا سمت راست ⋮ را بزن و «Allow restricted settings / اجازهٔ تنظیمات محدود» را انتخاب کن، بعد دوباره دکمهٔ ۲.",
+                    "Tap ⋮ at the top right, choose \"Allow restricted settings\", then press button 2 again.",
                     Toast.LENGTH_LONG).show()
                 startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
             }
         }
         val testTap = Button(this).apply {
-            text = "۳) لمس آزمایشی روی هدف وسط صفحه"
+            text = "3) Test tap on the target"
             setOnClickListener {
                 if (!TerrabotAccessibilityService.isRunning()) {
-                    Toast.makeText(this@MainActivity, "اول دسترسی لمس (دکمهٔ ۲) را روشن کن.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@MainActivity, "Turn on touch access first (button 2).", Toast.LENGTH_LONG).show()
                     return@setOnClickListener
                 }
-                Toast.makeText(this@MainActivity, "یک ثانیه دیگر لمس می‌شود…", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@MainActivity, "Tapping in one second…", Toast.LENGTH_SHORT).show()
                 main.postDelayed({
                     val loc = IntArray(2)
                     target.getLocationOnScreen(loc)
                     val x = loc[0] + target.width / 2f
                     val y = loc[1] + target.height / 2f
                     val ok = TerrabotAccessibilityService.tapAt(x, y)
-                    if (!ok) Toast.makeText(this@MainActivity, "ارسال لمس ناموفق بود.", Toast.LENGTH_LONG).show()
+                    if (!ok) Toast.makeText(this@MainActivity, "Failed to send the tap.", Toast.LENGTH_LONG).show()
                 }, 1000)
             }
         }
 
         val builder = Button(this).apply {
-            text = "۴) 🏠 پنل ساخت خانه روی بازی"
+            text = "4) 🏠 House builder panel"
             setOnClickListener {
                 if (!TerrabotAccessibilityService.showOverlay()) {
-                    Toast.makeText(this@MainActivity, "اول دسترسی لمس (دکمهٔ ۲) را روشن کن.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@MainActivity, "Turn on touch access first (button 2).", Toast.LENGTH_LONG).show()
                 } else {
-                    Toast.makeText(this@MainActivity, "پنل باز شد. حالا برو تو تراریا.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@MainActivity, "Panel is open. Now go to Terraria.", Toast.LENGTH_LONG).show()
                     moveTaskToBack(true)
                 }
             }
@@ -112,7 +112,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         target = TextView(this).apply {
-            text = "🎯 هدف\nلمس: ۰"
+            text = "🎯 Target\nTaps: 0"
             textSize = 16f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
@@ -120,7 +120,7 @@ class MainActivity : AppCompatActivity() {
             isClickable = true
             setOnClickListener {
                 tapCount++
-                text = "✅ لمس شد!\nتعداد: $tapCount"
+                text = "✅ Tapped!\nCount: $tapCount"
                 setBackgroundColor(Color.parseColor("#2E7D32"))
             }
         }
@@ -138,7 +138,7 @@ class MainActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(12)
             })
             addView(TextView(this@MainActivity).apply {
-                text = "آخرین عکس گرفته‌شده:"
+                text = "Last screenshot:"
                 setPadding(dp(20), dp(14), dp(20), dp(4))
             })
             addView(preview, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(220)).apply {
@@ -156,7 +156,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun refresh() {
         val on = TerrabotAccessibilityService.isRunning()
-        status.text = if (on) "دسترسی لمس: روشن ✅" else "دسترسی لمس: خاموش ❌"
+        status.text = if (on) "Touch access: ON ✅" else "Touch access: OFF ❌"
         val file = File(getExternalFilesDir(null), CaptureService.FILE_NAME)
         if (file.exists()) {
             BitmapFactory.decodeFile(file.absolutePath)?.let { preview.setImageBitmap(it) }
@@ -168,7 +168,7 @@ class MainActivity : AppCompatActivity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != captureRequest) return
         if (resultCode != Activity.RESULT_OK || data == null) {
-            Toast.makeText(this, "اجازهٔ ضبط داده نشد.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Screen capture permission was denied.", Toast.LENGTH_LONG).show()
             return
         }
         val service = Intent(this, CaptureService::class.java).apply {
@@ -178,18 +178,18 @@ class MainActivity : AppCompatActivity() {
         try {
             startForegroundService(service)
         } catch (e: Exception) {
-            Toast.makeText(this, "خطا: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_LONG).show()
             return
         }
         CaptureService.onSaved = {
             main.post {
                 refresh()
                 val t = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())
-                Toast.makeText(this, "عکس گرفته شد ($t) ✅ پایین صفحه را ببین.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Screenshot taken ($t) ✅ See it at the bottom.", Toast.LENGTH_LONG).show()
             }
         }
         CaptureService.onError = { msg ->
-            main.post { Toast.makeText(this, "خطای عکس: $msg", Toast.LENGTH_LONG).show() }
+            main.post { Toast.makeText(this, "Screenshot error: $msg", Toast.LENGTH_LONG).show() }
         }
     }
 }

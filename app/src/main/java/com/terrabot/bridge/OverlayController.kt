@@ -73,7 +73,7 @@ class OverlayController(private val service: AccessibilityService) {
             wm.addView(it, overlayParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, false))
         }
         buildPanel()
-        say("طرح را با فلش‌ها روی زمین جا بینداز، بعد «ساخت».")
+        say("Line up the blueprint on the ground with the arrows, then press Build.")
     }
 
     fun hide() {
@@ -106,28 +106,28 @@ class OverlayController(private val service: AccessibilityService) {
     @SuppressLint("ClickableViewAccessibility")
     private fun buildPanel() {
         val handle = TextView(service).apply {
-            text = "⠿ Terrabot (بکش)"; setTextColor(Color.WHITE); textSize = 13f
+            text = "⠿ Terrabot (drag)"; setTextColor(Color.WHITE); textSize = 13f
             setPadding(dp(8), dp(6), dp(8), dp(6))
         }
         status = TextView(service).apply { setTextColor(Color.WHITE); textSize = 11f; setPadding(dp(6), dp(2), dp(6), dp(4)) }
-        bpButton = btn("طرح: ${blueprint.name}") {
-            bpIndex = (bpIndex + 1) % Blueprints.all.size; bpButton.text = "طرح: ${blueprint.name}"; save()
+        bpButton = btn("Blueprint: ${blueprint.name}") {
+            bpIndex = (bpIndex + 1) % Blueprints.all.size; bpButton.text = "Blueprint: ${blueprint.name}"; save()
         }
         val step = { max(1f, tile / 4f) }
         controls = LinearLayout(service).apply {
             orientation = LinearLayout.VERTICAL
             addView(row(bpButton))
-            addView(row(btn("تنظیم اولیه") { calibrate() }, btn("شبکه") { showGrid = !showGrid; ghost?.invalidate() }))
+            addView(row(btn("Calibrate") { calibrate() }, btn("Grid") { showGrid = !showGrid; ghost?.invalidate() }))
             addView(row(
                 btn("←") { anchorX -= step(); save() }, btn("↑") { anchorY -= step(); save() },
                 btn("↓") { anchorY += step(); save() }, btn("→") { anchorX += step(); save() }))
-            addView(row(btn("کاشی −") { tile = max(8f, tile - 1f); save() }, btn("کاشی +") { tile += 1f; save() }))
+            addView(row(btn("Tile −") { tile = max(8f, tile - 1f); save() }, btn("Tile +") { tile += 1f; save() }))
             addView(TextView(service).apply {
-                text = "نوار ابزار: ۱ بلوک اصلی، ۲ بلوک سقف، ۳ دیوار، ۴ دیوار شیشه، ۵ در، ۶ مشعل، ۷ صندلی، ۸ میز"
+                text = "Hotbar: 1 main block, 2 roof block, 3 wall, 4 glass wall, 5 door, 6 torch, 7 chair, 8 table"
                 setTextColor(Color.parseColor("#DDDDDD")); textSize = 10f; setPadding(dp(6), dp(2), dp(6), dp(2))
             })
         }
-        val buildRow = row(btn("▶ ساخت") { startBuild() }, btn("■ توقف") { stopBuild() }, btn("✕") { hide() })
+        val buildRow = row(btn("▶ Build") { startBuild() }, btn("■ Stop") { stopBuild() }, btn("✕") { hide() })
         panel = LinearLayout(service).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#CC102A30"))
@@ -154,10 +154,10 @@ class OverlayController(private val service: AccessibilityService) {
     private fun calibrate() {
         if (building) return
         val prompts = listOf(
-            "روی خانهٔ ۱ نوار ابزار بزن",
-            "حالا روی خانهٔ ۲ نوار ابزار بزن",
-            "روی کاشیِ زمین بزن که گوشهٔ پایین-چپ خانه باشد",
-            "روی کاشیِ زمین دقیقاً ۵ تا سمت راستش بزن"
+            "Tap hotbar slot 1",
+            "Now tap hotbar slot 2",
+            "Tap the ground tile for the house's bottom-left corner",
+            "Tap the ground tile exactly 5 tiles to its right"
         )
         val pts = ArrayList<Pair<Float, Float>>()
         say(prompts[0]); toast(prompts[0])
@@ -173,7 +173,7 @@ class OverlayController(private val service: AccessibilityService) {
                     anchorX = pts[2].first; anchorY = pts[2].second
                     tile = max(8f, kotlin.math.abs(pts[3].first - pts[2].first) / 5f)
                     save()
-                    say("تنظیم شد. اگر شبکه دقیق روی کاشی‌ها نیست با فلش و کاشی ± درستش کن.")
+                    say("Calibrated. If the grid is off, fix it with the arrows and Tile ±.")
                 }
             }
             true
@@ -198,7 +198,7 @@ class OverlayController(private val service: AccessibilityService) {
         queue = steps; stepIndex = 0; building = true
         controls.visibility = View.GONE
         ghost?.visibility = View.GONE
-        say("در حال ساخت… گوشی را تکان نده.")
+        say("Building… don't touch the screen.")
         main.postDelayed({ next() }, 600)
     }
 
@@ -208,7 +208,7 @@ class OverlayController(private val service: AccessibilityService) {
         main.removeCallbacksAndMessages(null)
         if (::controls.isInitialized) controls.visibility = View.VISIBLE
         ghost?.visibility = View.VISIBLE
-        if (was) say("متوقف شد.")
+        if (was) say("Stopped.")
     }
 
     private fun next() {
@@ -216,13 +216,13 @@ class OverlayController(private val service: AccessibilityService) {
         if (stepIndex >= queue.size) {
             building = false
             controls.visibility = View.VISIBLE; ghost?.visibility = View.VISIBLE
-            say("تمام شد! 🏠"); toast("خانه ساخته شد 🏠")
+            say("Done! 🏠"); toast("House built 🏠")
             return
         }
         val s = queue[stepIndex++]
         when (s) {
             is Step.Select -> {
-                say("لایه: ${s.label} (خانهٔ ${s.slot})")
+                say("Layer: ${s.label} (slot ${s.slot})")
                 tap(slot1X + (s.slot - 1) * slotDX, slot1Y + (s.slot - 1) * slotDY, 450)
             }
             is Step.Tap -> tap(s.x, s.y, 170)
@@ -237,7 +237,7 @@ class OverlayController(private val service: AccessibilityService) {
             override fun onCompleted(d: GestureDescription?) { main.postDelayed({ next() }, after) }
             override fun onCancelled(d: GestureDescription?) { main.postDelayed({ next() }, after) }
         }, null)
-        if (!ok) { stopBuild(); say("لمس ارسال نشد.") }
+        if (!ok) { stopBuild(); say("Tap could not be sent.") }
     }
 
     // ---- Ghost preview ----
