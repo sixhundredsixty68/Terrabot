@@ -28,6 +28,7 @@ import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
     private val captureRequest = 4102
+    private val scanRequest = 4103
     private val main = Handler(Looper.getMainLooper())
     private lateinit var status: TextView
     private lateinit var preview: ImageView
@@ -105,10 +106,25 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        val scan = Button(this).apply {
+            text = "5) Scan Terraria screen (experimental)"
+            setOnClickListener {
+                Toast.makeText(this@MainActivity,
+                    "Close the builder panel first so it doesn't cover the tiles. After you allow capture, switch to Terraria: it captures after 6 seconds.",
+                    Toast.LENGTH_LONG).show()
+                val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+                startActivityForResult(manager.createScreenCaptureIntent(), scanRequest)
+            }
+        }
+        val scanPreview = Button(this).apply {
+            text = "6) Scanner preview"
+            setOnClickListener { startActivity(Intent(this@MainActivity, ScanPreviewActivity::class.java)) }
+        }
+
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(28), dp(20), dp(8))
-            addView(title); addView(status); addView(capture); addView(accessibility); addView(unlock); addView(testTap); addView(builder)
+            addView(title); addView(status); addView(capture); addView(accessibility); addView(unlock); addView(testTap); addView(builder); addView(scan); addView(scanPreview)
         }
 
         target = TextView(this).apply {
@@ -166,7 +182,8 @@ class MainActivity : AppCompatActivity() {
     @Deprecated("Starter project")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != captureRequest) return
+        if (requestCode != captureRequest && requestCode != scanRequest) return
+        val isScan = requestCode == scanRequest
         if (resultCode != Activity.RESULT_OK || data == null) {
             Toast.makeText(this, "Screen capture permission was denied.", Toast.LENGTH_LONG).show()
             return
@@ -174,6 +191,10 @@ class MainActivity : AppCompatActivity() {
         val service = Intent(this, CaptureService::class.java).apply {
             putExtra(CaptureService.EXTRA_RESULT_CODE, resultCode)
             putExtra(CaptureService.EXTRA_RESULT_DATA, data)
+            if (isScan) {
+                putExtra(CaptureService.EXTRA_DELAY_MS, 6000L)
+                putExtra(CaptureService.EXTRA_FILE_NAME, CaptureService.SCAN_FILE_NAME)
+            }
         }
         try {
             startForegroundService(service)
@@ -181,8 +202,16 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_LONG).show()
             return
         }
+        if (isScan) {
+            Toast.makeText(this, "Switch to Terraria now. Capturing in 6 seconds…", Toast.LENGTH_LONG).show()
+            moveTaskToBack(true)
+        }
         CaptureService.onSaved = {
             main.post {
+                if (isScan) {
+                    Toast.makeText(this, "Terraria screenshot saved. Open Terrabot → 6) Scanner preview.", Toast.LENGTH_LONG).show()
+                    return@post
+                }
                 refresh()
                 val t = SimpleDateFormat("HH:mm:ss", Locale.US).format(Date())
                 Toast.makeText(this, "Screenshot taken ($t) ✅ See it at the bottom.", Toast.LENGTH_LONG).show()

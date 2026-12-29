@@ -54,7 +54,7 @@ Every push to `main` builds a fresh APK:
 
 The whole house has to be within your character's reach, which is why the blueprints are at most 12 tiles wide and 8 tall.
 
-## House Planner Core (v0.4.0, in progress)
+## House Planner Core (v0.4.0)
 
 `HousePlanner.kt` is a deterministic planning engine for a future autonomous builder. Given a `WorldSnapshot` (tiles marked EMPTY / SOLID / WALL / LIQUID / UNKNOWN, plus the hotbar), it:
 
@@ -64,7 +64,34 @@ The whole house has to be within your character's reach, which is why the bluepr
 - picks a blueprint from `Blueprints.kt` and outputs ordered `SelectSlot` / `Place` operations in the same layer order as the overlay builder
 - refuses with reasons when the snapshot is partial, malformed, or anything is uncertain
 
-**Not yet implemented:** the app cannot read the Terraria world yet, so nothing feeds the planner in the app. World scanning, character movement and autonomous building are later milestones. The overlay builder works exactly as before.
+Since v0.5.0 the experimental World Scanner can feed it from a screenshot (see below). World scanning, character movement and autonomous building are later milestones. The overlay builder works exactly as before.
+
+## World Scanner (v0.5.0, experimental, untested in-game)
+
+`WorldScanner.kt` turns one screenshot into a tile grid for the planner.
+
+How to try it:
+1. In Terraria, open the builder panel and press **Calibrate** (the scanner reuses that calibration), then close the panel so it doesn't cover the tiles.
+2. In Terrabot press **5) Scan Terraria screen**, allow capture, switch to Terraria. It captures after 6 seconds.
+3. Open Terrabot → **6) Scanner preview**: the screenshot with the classified grid, scan boundary, masks, calibration, counts, and a **Run HousePlanner** button.
+
+What it actually does:
+- Maps screen pixels ↔ tiles from the calibration (tile (0,0) = the builder's bottom-left tile)
+- Classifies each fully visible tile from pixel colour and texture, with a confidence per tile:
+  - EMPTY only for smooth, bright, sky-blue tiles (daytime surface sky)
+  - SOLID for textured, well-lit tiles
+  - LIQUID for bright orange-red (lava); water is only a low-confidence guess
+  - WALL is only a low-confidence guess
+- Anything below the confidence threshold (0.6) is stored as **UNKNOWN**, and so are tiles that are dark, mixed (half-hidden, sloped, or grid misaligned), cut by the screen edge, under the game's UI, or in the area around the screen centre where the player usually stands
+- Produces a `WorldSnapshot` with origin, size, tiles and completeness. The **player is null and every hotbar slot is Unknown**, because neither is detected yet, so HousePlanner will always refuse on materials for now. The preview also shows a terrain-only site check
+
+Limitations (be aware):
+- **Not tested on real Terraria 1.4.4.9.6 screenshots yet.** The colour thresholds and UI mask positions are first guesses
+- It does not know tile IDs. It can't tell platforms, furniture, half-blocks or slopes from full blocks, and walls vs blocks in shadow are unreliable
+- Underground, at night, or in caves, almost nothing will be EMPTY, so the planner will find no site. That is intentional, so unseen tiles are never treated as empty
+- Coordinates only apply to that one screenshot; they are not Terraria world coordinates
+- Pixels must line up with the overlay calibration: the scan uses the real screen size at capture time
+- Nothing here taps the screen or builds anything
 
 ## Project
 
@@ -74,7 +101,9 @@ The whole house has to be within your character's reach, which is why the bluepr
   - `OverlayController.kt`: floating panel, ghost grid, calibration, builder
   - `Blueprints.kt`: house designs and build order
   - `HousePlanner.kt`: deterministic planning core (not wired to the UI yet)
-  - `CaptureService.kt`: screenshot test
+  - `CaptureService.kt`: screenshot test and delayed Terraria scan capture
+  - `WorldScanner.kt`: screenshot → tile grid → WorldSnapshot (pure Kotlin, unit-tested)
+  - `ScanPreviewActivity.kt`: scanner preview + run planner
 - `.github/workflows/build-apk.yml`: builds the APK and publishes the `latest` release
 
 Built with Kotlin, Android Gradle Plugin 8.6.1, min SDK 26.

@@ -41,7 +41,27 @@ class CaptureService : Service() {
         projection?.registerCallback(object : MediaProjection.Callback() {
             override fun onStop() { stopSelf() }
         }, Handler(mainLooper))
-        val metrics = resources.displayMetrics
+        val delayMs = intent?.getLongExtra(EXTRA_DELAY_MS, 0L) ?: 0L
+        val fileName = intent?.getStringExtra(EXTRA_FILE_NAME) ?: FILE_NAME
+        if (delayMs <= 0L) startCapture(resources.displayMetrics, fileName)
+        else Handler(mainLooper).postDelayed({
+            // Measure the screen when Terraria is in front (it may be landscape), including
+            // system bars, so pixels line up with the overlay's raw touch coordinates.
+            startCapture(realMetrics(), fileName)
+        }, delayMs)
+        return START_NOT_STICKY
+    }
+
+    @Suppress("DEPRECATION")
+    private fun realMetrics(): android.util.DisplayMetrics {
+        val real = android.util.DisplayMetrics()
+        val wm = getSystemService(WINDOW_SERVICE) as android.view.WindowManager
+        wm.defaultDisplay.getRealMetrics(real)
+        return real
+    }
+
+    private fun startCapture(metrics: android.util.DisplayMetrics, fileName: String) {
+        if (projection == null) return
         thread = HandlerThread("TerrabotCapture").also { it.start() }
         val handler = Handler(thread!!.looper)
         reader = ImageReader.newInstance(metrics.widthPixels, metrics.heightPixels, PixelFormat.RGBA_8888, 2)
@@ -59,7 +79,7 @@ class CaptureService : Service() {
                 )
                 padded.copyPixelsFromBuffer(buffer)
                 val cropped = Bitmap.createBitmap(padded, 0, 0, metrics.widthPixels, metrics.heightPixels)
-                val output = File(getExternalFilesDir(null), FILE_NAME)
+                val output = File(getExternalFilesDir(null), fileName)
                 FileOutputStream(output).use { cropped.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 padded.recycle(); cropped.recycle()
                 onSaved?.invoke()
@@ -78,7 +98,6 @@ class CaptureService : Service() {
             metrics.densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
             reader?.surface, null, handler
         )
-        return START_NOT_STICKY
     }
 
     override fun onDestroy() {
@@ -108,7 +127,10 @@ class CaptureService : Service() {
     companion object {
         const val EXTRA_RESULT_CODE = "result_code"
         const val EXTRA_RESULT_DATA = "result_data"
+        const val EXTRA_DELAY_MS = "delay_ms"
+        const val EXTRA_FILE_NAME = "file_name"
         const val FILE_NAME = "terrabot-screen.png"
+        const val SCAN_FILE_NAME = "terrabot-scan.png"
         @Volatile var onSaved: (() -> Unit)? = null
         @Volatile var onError: ((String) -> Unit)? = null
     }
