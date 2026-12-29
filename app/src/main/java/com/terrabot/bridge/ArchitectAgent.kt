@@ -47,6 +47,9 @@ data class ProviderConfig(
     companion object {
         const val DEFAULT_OPENAI_BASE = "https://api.openai.com/v1"
         const val DEFAULT_GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta"
+        /** Free, keyless OpenAI-compatible endpoint (rate limited: about 1 reply per 45 s per network). */
+        const val FREE_POLLINATIONS_BASE = "https://text.pollinations.ai/v1"
+        const val FREE_POLLINATIONS_MODEL = "openai"
     }
 }
 
@@ -77,7 +80,9 @@ object UrlConnectionTransport : HttpTransport {
 class OpenAiCompatibleClient(
     private val config: ProviderConfig,
     private val apiKey: String,
-    private val http: HttpTransport = UrlConnectionTransport
+    private val http: HttpTransport = UrlConnectionTransport,
+    private val sleeper: (Long) -> Unit = { Thread.sleep(it) },
+    private val maxRateLimitRetries: Int = 3
 ) : LlmClient {
     override fun complete(messages: List<ChatMessage>): String {
         val body = JSONObject()
@@ -85,7 +90,17 @@ class OpenAiCompatibleClient(
             .put("temperature", 0.4)
             .put("messages", JSONArray(messages.map { JSONObject().put("role", it.role).put("content", it.content) }))
         val headers = if (apiKey.isBlank()) emptyMap() else mapOf("Authorization" to "Bearer $apiKey")
-        val (code, text) = http.post(config.baseUrl.trimEnd('/') + "/chat/completions", headers, body.toString(), config.timeoutMs)
+        val url = config.baseUrl.trimEnd('/') + "/chat/completions"
+        var (code, text) = http.post(url, headers, body.toString(), config.timeoutMs)
+        // Free tiers (e.g. Pollinations without a key) answer 402/429 with "Retry after Ns": wait and retry.
+        var retries = 0
+        while ((code == 429 || code == 402) && retries < maxRateLimitRetries) {
+            val wait = retryAfterSeconds(text) ?: break
+            sleeper((wait.coerceIn(1, 90) + 2) * 1000L)
+            retries++
+            val again = http.post(url, headers, body.toString(), config.timeoutMs)
+            code = again.first; text = again.second
+        }
         if (code !in 200..299) throw IOException("HTTP $code: ${apiError(text)}")
         return try {
             JSONObject(text).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content")
@@ -120,6 +135,9 @@ class GeminiClient(
         } catch (e: Exception) { throw IOException("Unexpected response format: ${text.take(200)}") }
     }
 }
+
+internal fun retryAfterSeconds(text: String): Long? =
+    Regex("(?i)retry after (\\d+)\\s*s").find(text)?.groupValues?.get(1)?.toLongOrNull()
 
 private fun apiError(text: String): String = try {
     JSONObject(text).optJSONObject("error")?.optString("message")?.takeIf { it.isNotBlank() } ?: text.take(200)
@@ -217,6 +235,9 @@ Rules:
    contains a torch, a chair and a table, has a door or platform entrance, and counts ${limits.minRoomTiles}-${limits.maxRoomTiles} tiles including its frame.
  - Only use items the player has (listed in the request). Never build on '?' (unknown) tiles of the scan.
  - Be creative: vary shape, roof, windows, stairs and decoration, but keep it valid.
+ - Every row has exactly `width` characters and no spaces; use '.' for air.
+Example of a VALID reply (do NOT copy it; design something different that follows the same rules):
+$EXAMPLE
 """.trimIndent()
 
     fun userPrompt(request: String, snapshot: WorldSnapshot?, materials: Map<MaterialRole, Int>?): String = buildString {
@@ -241,6 +262,11 @@ Rules:
             errors.take(25).joinToString("\n") { "- $it" }
 
     companion object {
+        /** One valid reference design (the built-in Gabled Cabin) shown to the model as a format example. */
+        val EXAMPLE: String = DesignParser.toJson(ArchitectDesign(
+            "Example Cabin", "format example", Blueprints.all[0].width, Blueprints.all[0].height,
+            Blueprints.all[0].rows, listOf(DesignRoom("Main", 1, 3, 10, 4))))
+
         fun legendFor(role: MaterialRole) = when (role) {
             MaterialRole.MAIN_BLOCK -> "'#'"; MaterialRole.ROOF_BLOCK -> "'R'"; MaterialRole.BACKGROUND_WALL -> "'W'"
             MaterialRole.GLASS_WALL -> "'G'"; MaterialRole.DOOR -> "'D'"; MaterialRole.TORCH -> "'T'"

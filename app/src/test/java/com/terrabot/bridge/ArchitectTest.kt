@@ -245,6 +245,19 @@ class ArchitectTest {
         }
     }
 
+    @Test fun openAiClientWaitsOnFreeTierRateLimit() {
+        var calls = 0; val slept = ArrayList<Long>()
+        val http = HttpTransport { _, _, _, _ ->
+            calls++
+            if (calls == 1) 402 to """{"error":{"code":"FREE_LIMIT","message":"Free limit reached. Retry after 29s"}}"""
+            else 200 to """{"choices":[{"message":{"content":"done"}}]}"""
+        }
+        val c = OpenAiCompatibleClient(ProviderConfig(ProviderKind.OPENAI_COMPATIBLE, ProviderConfig.FREE_POLLINATIONS_BASE, "openai"),
+            "", http, sleeper = { slept += it })
+        assertEquals("done", c.complete(listOf(ChatMessage("user", "hi"))))
+        assertEquals(2, calls); assertEquals(listOf(31_000L), slept)
+    }
+
     @Test fun geminiClientParsesReply() {
         var body = ""
         val http = HttpTransport { _, _, b, _ ->

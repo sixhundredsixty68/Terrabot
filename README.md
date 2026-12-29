@@ -101,6 +101,7 @@ How it works:
 1. You pick a provider and type the base URL, the model name, and **your own API key**:
    - **OpenAI-compatible** `POST {base}/chat/completions` with a Bearer key. Works with OpenAI, OpenRouter, Groq, and other compatible services
    - **Google Gemini** `generateContent`, with the key sent in the `x-goog-api-key` header
+   - **Free, no key:** the "Use free AI" button fills in Pollinations (`https://text.pollinations.ai/v1`, model `openai`). It is limited to about 1 reply every 45 seconds per network, and the app waits automatically. In a manual test on 2026-12-29 it answered correctly, but its designs were weak and broke the rules, so expect it to fail validation often. A stronger model, like a Gemini key, works better
 2. You type in the materials you have (optional) and choose whether to use the last scan (optional, experimental).
 3. The model receives a system prompt (legend + Terraria housing rules + size limits), your request, the materials, and the scan as an ASCII grid where `?` means unknown = blocked.
 4. It replies with JSON: name, description, width, height, `rows` (tile grid), rooms, notes. The grid uses the Blueprints legend plus `P` (platforms / stairs, hotbar slot 9).
@@ -118,7 +119,7 @@ Security:
 
 What needs what:
 - **Works without a key:** everything else in the app, and the validator (used by the tests)
-- **Needs a key + internet:** generating designs. Usage is billed by your provider. Some providers may be unreachable from some countries
+- **Needs internet (and a key, except for the free option):** generating designs. Usage is billed by your provider. Some providers may be unreachable from some countries
 - Plain-HTTP local servers (like Ollama on your LAN) are blocked by Android's cleartext policy; only HTTPS endpoints work
 
 Limitations:

@@ -72,6 +72,16 @@ class ArchitectActivity : AppCompatActivity() {
             if (id == rbGemini.id && baseUrl.text.isBlank()) baseUrl.setText(ProviderConfig.DEFAULT_GEMINI_BASE)
             if (id == rbOpenAi.id && baseUrl.text.isBlank()) baseUrl.setText(ProviderConfig.DEFAULT_OPENAI_BASE)
         }
+        val freeBtn = Button(this).apply {
+            text = "Use free AI (Pollinations, no key, slow)"; isAllCaps = false
+            setOnClickListener {
+                rbOpenAi.isChecked = true
+                baseUrl.setText(ProviderConfig.FREE_POLLINATIONS_BASE)
+                model.setText(ProviderConfig.FREE_POLLINATIONS_MODEL)
+                saveSettings()
+                toast("Free AI selected. No key needed, but it allows about 1 reply every 45 seconds, so a design can take a few minutes.")
+            }
+        }
         val saveBtn = Button(this).apply { text = "Save provider settings"; isAllCaps = false; setOnClickListener { saveSettings() } }
         val clearBtn = Button(this).apply { text = "Delete saved API key"; isAllCaps = false
             setOnClickListener { keys.clear(); refreshKeyStatus(); toast("API key deleted.") } }
@@ -108,7 +118,7 @@ class ArchitectActivity : AppCompatActivity() {
             addView(TextView(this@ArchitectActivity).apply { text = "AI Architect"; textSize = 22f; setTypeface(typeface, Typeface.BOLD) })
             addView(label("Designs only. Nothing is built automatically. Uses your own AI provider account; requests go straight from this phone to that provider."))
             addView(header("1. AI provider"))
-            addView(group); addView(baseUrl); addView(model); addView(apiKey); addView(keyStatus)
+            addView(freeBtn); addView(group); addView(baseUrl); addView(model); addView(apiKey); addView(keyStatus)
             addView(saveBtn); addView(clearBtn)
             addView(header("2. Materials you have"))
             addView(matGrid); addView(materialsKnown)
