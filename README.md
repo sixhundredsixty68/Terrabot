@@ -93,6 +93,41 @@ Limitations (be aware):
 - Pixels must line up with the overlay calibration: the scan uses the real screen size at capture time
 - Nothing here taps the screen or builds anything
 
+## AI Architect (v0.6.0, needs your own API key)
+
+**7) 🤖 AI Architect** sends your request to a real language model and gets back an original house design. Nothing is built automatically.
+
+How it works:
+1. You pick a provider and type the base URL, the model name, and **your own API key**:
+   - **OpenAI-compatible** `POST {base}/chat/completions` with a Bearer key. Works with OpenAI, OpenRouter, Groq, and other compatible services
+   - **Google Gemini** `generateContent`, with the key sent in the `x-goog-api-key` header
+2. You type in the materials you have (optional) and choose whether to use the last scan (optional, experimental).
+3. The model receives a system prompt (legend + Terraria housing rules + size limits), your request, the materials, and the scan as an ASCII grid where `?` means unknown = blocked.
+4. It replies with JSON: name, description, width, height, `rows` (tile grid), rooms, notes. The grid uses the Blueprints legend plus `P` (platforms / stairs, hotbar slot 9).
+5. `DesignValidator` checks:
+   - structure: size up to 20×14, legend, row lengths, rooms inside the grid
+   - Terraria housing rules: door gap and frame, chair and table placement and support, a torch, an enclosed room with background walls everywhere and 60 to 750 tiles including its frame, an entrance
+   - with a scan: the site, ground support and materials, by reusing HousePlanner (UNKNOWN is never empty)
+6. If anything fails, the errors go back to the model for a revision (3 attempts max).
+7. The screen shows the coloured design, its rooms, errors and warnings, each attempt, and a tile-by-tile plan in the builder's layer order.
+
+Security:
+- No API key is in the code or the APK
+- Your key is encrypted with an AES-256-GCM key kept in the Android Keystore, and backups are off
+- Requests go directly from the phone to your provider over HTTPS. **Delete saved API key** removes it
+
+What needs what:
+- **Works without a key:** everything else in the app, and the validator (used by the tests)
+- **Needs a key + internet:** generating designs. Usage is billed by your provider. Some providers may be unreachable from some countries
+- Plain-HTTP local servers (like Ollama on your LAN) are blocked by Android's cleartext policy; only HTTPS endpoints work
+
+Limitations:
+- Design quality depends on the model. Small models often fail validation 3 times
+- The validator covers the main housing rules, not every Terraria rule (for example biome, or valid-wall exceptions)
+- Materials are what you type in; the hotbar is not read from the screen
+- The scan side is still experimental and untested in-game
+- Designs aren't sent to the builder yet, and there's no automatic building
+
 ## Project
 
 - `app/src/main/java/com/terrabot/bridge/`
@@ -104,6 +139,11 @@ Limitations (be aware):
   - `CaptureService.kt`: screenshot test and delayed Terraria scan capture
   - `WorldScanner.kt`: screenshot → tile grid → WorldSnapshot (pure Kotlin, unit-tested)
   - `ScanPreviewActivity.kt`: scanner preview + run planner
+  - `LastScan.kt`: shared access to the last scan + builder calibration
+  - `ArchitectDesign.kt`: AI design model, JSON parser, DesignValidator
+  - `ArchitectAgent.kt`: prompts, revision loop, OpenAI-compatible and Gemini clients
+  - `SecureKeyStore.kt`: Keystore-encrypted API key storage
+  - `ArchitectActivity.kt`: AI Architect screen
 - `.github/workflows/build-apk.yml`: builds the APK and publishes the `latest` release
 
 Built with Kotlin, Android Gradle Plugin 8.6.1, min SDK 26.

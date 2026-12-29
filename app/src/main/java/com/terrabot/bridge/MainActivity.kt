@@ -121,10 +121,15 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener { startActivity(Intent(this@MainActivity, ScanPreviewActivity::class.java)) }
         }
 
+        val architect = Button(this).apply {
+            text = "7) 🤖 AI Architect (needs your API key)"
+            setOnClickListener { startActivity(Intent(this@MainActivity, ArchitectActivity::class.java)) }
+        }
+
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(28), dp(20), dp(8))
-            addView(title); addView(status); addView(capture); addView(accessibility); addView(unlock); addView(testTap); addView(builder); addView(scan); addView(scanPreview)
+            addView(title); addView(status); addView(capture); addView(accessibility); addView(unlock); addView(testTap); addView(builder); addView(scan); addView(scanPreview); addView(architect)
         }
 
         target = TextView(this).apply {

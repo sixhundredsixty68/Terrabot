@@ -241,10 +241,10 @@ data class ScanResult(
      * player is null and every hotbar slot is Unknown: the planner will refuse to build
      * (HOTBAR_UNREADABLE) instead of guessing.
      */
-    fun toSnapshot(): WorldSnapshot = WorldSnapshot(
+    fun toSnapshot(hotbar: List<HotbarSlot> = List(HousePlanner.HOTBAR_SIZE) { HotbarSlot.Unknown }): WorldSnapshot = WorldSnapshot(
         originX = originX, originY = originY, width = width, height = height,
         tiles = readings.map { it.kind },
-        hotbar = List(HousePlanner.HOTBAR_SIZE) { HotbarSlot.Unknown },
+        hotbar = hotbar,
         player = null,
         complete = complete && readings.size == width * height && readings.isNotEmpty()
     )

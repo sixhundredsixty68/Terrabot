@@ -2,7 +2,6 @@ package com.terrabot.bridge
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -17,7 +16,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -90,12 +88,10 @@ class ScanPreviewActivity : AppCompatActivity() {
     }
 
     private fun load() {
-        val file = File(getExternalFilesDir(null), CaptureService.SCAN_FILE_NAME)
-        bitmap = if (file.exists()) BitmapFactory.decodeFile(file.absolutePath) else null
-        val prefs = getSharedPreferences("terrabot", Context.MODE_PRIVATE)
+        val file = LastScan.file(this)
+        bitmap = LastScan.bitmap(this)
         // Reuse the builder overlay's calibration: centre of its bottom-left tile + tile size.
-        baseCal = if (prefs.contains("tile"))
-            GridCalibration(prefs.getFloat("ax", 0f), prefs.getFloat("ay", 0f), prefs.getFloat("tile", 0f)) else null
+        baseCal = LastScan.calibration(this)
         val missing = when {
             bitmap == null -> "No scan screenshot yet. Use \"5) Scan Terraria screen\" on the main screen."
             baseCal == null -> "Not calibrated. Open the builder panel in Terraria and press Calibrate first."
@@ -116,9 +112,7 @@ class ScanPreviewActivity : AppCompatActivity() {
         val cal = currentCal() ?: return
         planText.text = ""
         Thread {
-            val px = IntArray(bmp.width * bmp.height)
-            bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
-            val r = scanner.scan(PixelImage(bmp.width, bmp.height, px), cal)
+            val r = scanner.scan(LastScan.pixels(bmp), cal)
             main.post { result = r; view.update(bmp, r); info.text = describe(r) }
         }.start()
     }

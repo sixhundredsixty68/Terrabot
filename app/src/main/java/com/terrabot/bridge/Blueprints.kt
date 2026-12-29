@@ -9,7 +9,7 @@ import android.graphics.Color
  *
  * Legend: '#' main block, 'R' roof block, 'W' wall, 'G' glass wall,
  * 'D' door (middle of the 3-tall gap), 'T' torch, 'c' chair (bottom tile),
- * 't' table (bottom-middle tile), '.' empty.
+ * 't' table (bottom-middle tile), 'P' platform / stair step (slot 9, used by AI designs), '.' empty.
  * Every design is a valid NPC house (walls, light, door, chair, table, 60+ tiles)
  * and fits inside the player's reach when standing in the middle of the floor.
  */
@@ -70,6 +70,7 @@ object Blueprints {
             Layer("Back wall", 3, Color.parseColor("#7A5230"), collect { _, _, ch -> ch in wallLike }),
             Layer("Windows", 4, Color.parseColor("#7FD3F0"), collect { _, _, ch -> ch == 'G' }),
             Layer("Frame", 1, Color.parseColor("#C08040"), collect { r, _, ch -> ch == '#' && r != h - 1 }),
+            Layer("Platforms / stairs", 9, Color.parseColor("#D7A86E"), collect { _, _, ch -> ch == 'P' }),
             Layer("Roof", 2, Color.parseColor("#B03A2E"), collect { _, _, ch -> ch == 'R' }),
             Layer("Door", 5, Color.parseColor("#E0B060"), collect { _, _, ch -> ch == 'D' }),
             Layer("Torch", 6, Color.parseColor("#FFD54F"), collect { _, _, ch -> ch == 'T' }),

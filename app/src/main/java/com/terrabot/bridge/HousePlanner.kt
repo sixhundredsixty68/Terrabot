@@ -36,7 +36,7 @@ enum class TileKind {
 /** Roles a hotbar item can play. Matches the slot map documented in Blueprints.kt. */
 enum class MaterialRole(val defaultSlot: Int) {
     MAIN_BLOCK(1), ROOF_BLOCK(2), BACKGROUND_WALL(3), GLASS_WALL(4),
-    DOOR(5), TORCH(6), CHAIR(7), TABLE(8);
+    DOOR(5), TORCH(6), CHAIR(7), TABLE(8), PLATFORM(9);
 
     companion object {
         fun forSlot(slot: Int): MaterialRole? = values().firstOrNull { it.defaultSlot == slot }
