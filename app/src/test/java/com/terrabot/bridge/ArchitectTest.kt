@@ -32,7 +32,8 @@ class ArchitectTest {
     private fun json(rows: List<String>, width: Int = rows[0].length, height: Int = rows.size, name: String = "Test House") =
         JSONObject().put("name", name).put("description", "d").put("width", width).put("height", height)
             .put("rows", JSONArray(rows))
-            .put("rooms", JSONArray().put(JSONObject().put("name", "Main").put("x", 1).put("y", 3).put("width", 10).put("height", 4)))
+            .put("rooms", JSONArray().put(JSONObject().put("name", "Main").put("x", 1).put("y", 3)
+                .put("width", minOf(width - 2, 10)).put("height", 4)))
             .toString()
 
     /** A shaft through the roof and ceiling at column 5 opens the room to the sky. */
